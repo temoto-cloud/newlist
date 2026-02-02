@@ -1,0 +1,1823 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>リストナビゲーター - コールシステム</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&family=Poppins:wght@500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="login-overlay" class="login-overlay" aria-modal="true" role="dialog">
+    <div class="login-card">
+      <h1 class="login-title">List Navigator</h1>
+      <p class="login-subtitle">Self Growth(株) コールシステム</p>
+
+      <div class="login-tabs">
+        <button type="button" class="login-tab active" data-tab="user" id="login-tab-user">一般ユーザー</button>
+        <button type="button" class="login-tab" data-tab="admin" id="login-tab-admin">管理者</button>
+      </div>
+
+      <form id="login-form" class="login-form" data-mode="user">
+        <div class="login-field">
+          <label for="login-id">ログインID</label>
+          <input type="text" id="login-id" autocomplete="username" required>
+        </div>
+        <div class="login-field">
+          <label for="login-password">パスワード</label>
+          <input type="password" id="login-password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn btn-primary login-btn">ログイン</button>
+      </form>
+
+      <div id="admin-login-form" class="login-form hidden" data-mode="admin">
+        <div class="login-field">
+          <label for="admin-login-id">管理者ID</label>
+          <input type="text" id="admin-login-id" autocomplete="username" required>
+        </div>
+        <div class="login-field">
+          <label for="admin-login-password">管理者パスワード</label>
+          <input type="password" id="admin-login-password" autocomplete="current-password" required>
+        </div>
+        <button type="button" class="btn btn-primary login-btn" id="admin-login-btn">管理者ログイン</button>
+      </div>
+
+      <p class="login-note">※ デモ環境のため、任意のID / パスワードでログインできます。<br>※ 管理者ログイン: ID「admin」、パスワード「admin123」</p>
+    </div>
+  </div>
+
+  <header class="topbar hidden">
+    <div class="topbar-left">
+      <span class="topbar-logo-main">List Navigator</span>
+      <span class="topbar-logo-sep" aria-hidden="true">|</span>
+      <span class="topbar-logo-sub">Self Growth(株)</span>
+    </div>
+    <div class="topbar-right">
+      <span class="topbar-user" id="topbar-user"></span>
+      <button type="button" class="topbar-link" id="topbar-help">ヘルプ</button>
+      <button type="button" class="topbar-link" id="topbar-logout">ログアウト</button>
+    </div>
+  </header>
+
+  <div class="app hidden">
+    <div class="sidebar-hover-zone" id="sidebar-hover-zone" aria-hidden="true"></div>
+    <aside class="sidebar sidebar-collapsed" id="sidebar" aria-label="メインメニュー">
+      <h1 class="sidebar-logo"><span class="sidebar-logo-icon" aria-hidden="true">L</span><span class="sidebar-logo-text">リストナビゲーター</span></h1>
+      <nav class="sidebar-nav">
+        <div class="sidebar-group open" data-group="caller">
+          <button type="button" class="sidebar-group-toggle">
+            <span class="sidebar-group-icon sidebar-icon-caller">📞</span>
+            <span class="sidebar-group-label">発信</span>
+            <span class="sidebar-group-chevron" aria-hidden="true"></span>
+          </button>
+          <div class="sidebar-group-body">
+            <button type="button" class="sidebar-item" data-page="caller-select">発信</button>
+          </div>
+        </div>
+
+        <div class="sidebar-group open" data-group="list">
+          <button type="button" class="sidebar-group-toggle">
+            <span class="sidebar-group-icon sidebar-icon-list">L</span>
+            <span class="sidebar-group-label">リスト操作</span>
+            <span class="sidebar-group-chevron" aria-hidden="true"></span>
+          </button>
+          <div class="sidebar-group-body">
+            <button type="button" class="sidebar-item active" data-page="list-info" aria-current="page">リスト検索</button>
+            <button type="button" class="sidebar-item" data-page="csv-import">CSVインポート</button>
+            <button type="button" class="sidebar-item" data-page="csv-export">CSVエクスポート</button>
+            <button type="button" class="sidebar-item" data-page="do-not-call">架電禁止登録</button>
+          </div>
+        </div>
+
+        <div class="sidebar-group" data-group="features">
+          <button type="button" class="sidebar-group-toggle">
+            <span class="sidebar-group-icon sidebar-icon-feature">F</span>
+            <span class="sidebar-group-label">機能</span>
+            <span class="sidebar-group-chevron" aria-hidden="true"></span>
+          </button>
+          <div class="sidebar-group-body">
+            <button type="button" class="sidebar-item sidebar-item-disabled">モニタリング（拡張予定）</button>
+          </div>
+        </div>
+
+        <div class="sidebar-group open" data-group="analysis">
+          <button type="button" class="sidebar-group-toggle">
+            <span class="sidebar-group-icon sidebar-icon-analysis">B</span>
+            <span class="sidebar-group-label">分析</span>
+            <span class="sidebar-group-chevron" aria-hidden="true"></span>
+          </button>
+          <div class="sidebar-group-body">
+            <button type="button" class="sidebar-item" data-page="analysis-overview">一覧分析</button>
+            <button type="button" class="sidebar-item" data-page="analysis-personal">個人分析</button>
+            <button type="button" class="sidebar-item" data-page="analysis-area">エリア分析</button>
+            <button type="button" class="sidebar-item" data-page="analysis">リスト分析</button>
+          </div>
+        </div>
+
+        <div class="sidebar-group" data-group="maintenance">
+          <button type="button" class="sidebar-group-toggle">
+            <span class="sidebar-group-icon sidebar-icon-maint">M</span>
+            <span class="sidebar-group-label">メンテナンス</span>
+            <span class="sidebar-group-chevron" aria-hidden="true"></span>
+          </button>
+          <div class="sidebar-group-body">
+            <button type="button" class="sidebar-item" data-page="delete-lists">リスト削除</button>
+          </div>
+        </div>
+
+        <div class="sidebar-group" data-group="system">
+          <button type="button" class="sidebar-group-toggle">
+            <span class="sidebar-group-icon sidebar-icon-system">S</span>
+            <span class="sidebar-group-label">システム管理</span>
+            <span class="sidebar-group-chevron" aria-hidden="true"></span>
+          </button>
+          <div class="sidebar-group-body">
+            <button type="button" class="sidebar-item" data-page="sys-info">情報追加</button>
+            <button type="button" class="sidebar-item" data-page="sys-groups">グループ設定</button>
+            <button type="button" class="sidebar-item" data-page="sys-item-customize">項目カスタマイズ</button>
+            <button type="button" class="sidebar-item" data-page="sys-system-customize">システムカスタマイズ</button>
+            <button type="button" class="sidebar-item" data-page="sys-required">入力必須項目</button>
+            <button type="button" class="sidebar-item" data-page="sys-callerid">非通知ON/OFF設定</button>
+            <button type="button" class="sidebar-item" data-page="sys-subadmin">サブ管理設定</button>
+            <button type="button" class="sidebar-item" data-page="sys-print-layout">印刷レイアウト</button>
+          </div>
+        </div>
+      </nav>
+    </aside>
+
+    <div class="content">
+      <main class="main">
+        <div id="page-list-info" class="page active" role="region" aria-label="リスト情報">
+          <section class="filter-section" id="filter-section">
+            <h2 class="section-title collapsible" id="filter-toggle">
+              リスト検索
+              <span class="chevron" aria-hidden="true"></span>
+            </h2>
+            <div class="filter-form-wrap" id="filter-form-wrap">
+              <form id="filter-form" class="filter-form">
+                <div class="filter-blocks">
+                  <div class="filter-block">
+                    <h4 class="filter-block-title collapsible" id="filter-block-list-toggle">リスト情報 <span class="chevron" aria-hidden="true"></span></h4>
+                    <div class="filter-block-body" id="filter-block-list-body">
+                      <div class="filter-grid">
+                        <div class="filter-field">
+                          <label><input type="checkbox" id="filter-use-phone"> 電話番号</label>
+                          <input type="text" id="filter-phone" aria-label="電話番号で絞り込み" placeholder="入力で絞り込み">
+                        </div>
+                        <div class="filter-field">
+                          <label><input type="checkbox" id="filter-use-contains"> 〜を含む</label>
+                          <input type="text" id="filter-contains" aria-label="〜を含むで絞り込み" placeholder="入力で絞り込み">
+                        </div>
+                        <div class="filter-field">
+                          <label><input type="checkbox" id="filter-use-listname"> リスト名</label>
+                          <select id="filter-listname" aria-label="リスト名で絞り込み">
+                            <option value="">指定無し</option>
+                          </select>
+                        </div>
+                        <div class="filter-field">
+                          <label><input type="checkbox" id="filter-use-industry"> 業種</label>
+                          <select id="filter-industry" aria-label="業種で絞り込み">
+                            <option value="">指定無し</option>
+                          </select>
+                        </div>
+                        <div class="filter-field">
+                          <label><input type="checkbox" id="filter-use-name"> 名前</label>
+                          <input type="text" id="filter-name" aria-label="名前で絞り込み" placeholder="入力で絞り込み">
+                        </div>
+                        <div class="filter-field">
+                          <label><input type="checkbox" id="filter-use-holiday"> 定休日</label>
+                          <input type="text" id="filter-holiday" aria-label="定休日で絞り込み" placeholder="入力で絞り込み">
+                        </div>
+                        <div class="filter-field">
+                          <label><input type="checkbox" id="filter-use-url"> URL</label>
+                          <input type="text" id="filter-url" aria-label="URLで絞り込み" placeholder="入力で絞り込み">
+                        </div>
+                        <div class="filter-field">
+                          <label><input type="checkbox" id="filter-use-address"> 住所</label>
+                          <input type="text" id="filter-address" aria-label="住所で絞り込み" placeholder="入力で絞り込み">
+                        </div>
+                        <div class="filter-field">
+                          <label><input type="checkbox" id="filter-use-hours"> 営業時間</label>
+                          <input type="text" id="filter-hours" aria-label="営業時間で絞り込み" placeholder="入力で絞り込み">
+                        </div>
+                        <div class="filter-field">
+                          <label><input type="checkbox" id="filter-use-cutprice"> カット価格/医院数</label>
+                          <input type="text" id="filter-cutprice" aria-label="カット価格/医院数で絞り込み" placeholder="入力で絞り込み">
+                        </div>
+                        <div class="filter-field">
+                          <label><input type="checkbox" id="filter-use-staff"> スタッフ数</label>
+                          <input type="text" id="filter-staff" aria-label="スタッフ数で絞り込み" placeholder="入力で絞り込み">
+                        </div>
+                        <div class="filter-field">
+                          <label><input type="checkbox" id="filter-use-media"> 掲載媒体</label>
+                          <input type="text" id="filter-media" aria-label="掲載媒体で絞り込み" placeholder="入力で絞り込み">
+                        </div>
+                        <div class="filter-field">
+                          <label><input type="checkbox" id="filter-use-number"> 顧客No.</label>
+                          <input type="text" id="filter-number" aria-label="顧客No.で絞り込み" placeholder="入力で絞り込み">
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="filter-block">
+                    <h4 class="filter-block-title collapsible collapsed" id="filter-block-research-toggle">リサーチ情報 <span class="chevron" aria-hidden="true"></span></h4>
+                    <div class="filter-block-body filter-block-closed" id="filter-block-research-body">
+                      <div class="filter-grid" id="filter-research-grid"></div>
+                    </div>
+                  </div>
+                  <div class="filter-block">
+                    <h4 class="filter-block-title collapsible collapsed" id="filter-block-call-toggle">架電結果ステータス <span class="chevron" aria-hidden="true"></span></h4>
+                    <div class="filter-block-body filter-block-closed" id="filter-block-call-body">
+                      <div class="filter-status-grid">
+                        <div class="filter-field filter-field-full">
+                          <label class="filter-label-block">架電結果（複数選択可）</label>
+                          <div id="filter-call-result-list" class="filter-call-result-list" role="group" aria-label="架電結果で絞り込み"></div>
+                        </div>
+                        <div class="filter-field">
+                          <label>再コール日</label>
+                          <input type="date" id="filter-recall-date" aria-label="再コール日">
+                        </div>
+                        <div class="filter-field">
+                          <label>再コール時間</label>
+                          <input type="time" id="filter-recall-time" aria-label="再コール時間">
+                        </div>
+                        <div class="filter-field">
+                          <label>期間内コール（開始日）</label>
+                          <input type="date" id="filter-recall-date-from" aria-label="期間開始日">
+                        </div>
+                        <div class="filter-field">
+                          <label>期間内コール（終了日）</label>
+                          <input type="date" id="filter-recall-date-to" aria-label="期間終了日">
+                        </div>
+                        <div class="filter-field filter-field-check">
+                          <label><input type="checkbox" id="filter-has-memo"> コメント（ありのものを表示）</label>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="filter-block">
+                    <h4 class="filter-block-title collapsible collapsed" id="filter-block-update-toggle">更新情報ステータス <span class="chevron" aria-hidden="true"></span></h4>
+                    <div class="filter-block-body filter-block-closed" id="filter-block-update-body">
+                      <div class="filter-status-grid">
+                        <div class="filter-field">
+                          <label><input type="checkbox" id="filter-use-operator"> 担当OP</label>
+                          <select id="filter-operator" aria-label="担当OPで絞り込み">
+                            <option value="">指定無し</option>
+                          </select>
+                        </div>
+                        <div class="filter-field">
+                          <label>更新日（開始）</label>
+                          <input type="date" id="filter-updated-date-from" aria-label="更新日 開始">
+                        </div>
+                        <div class="filter-field">
+                          <label>更新日（終了）</label>
+                          <input type="date" id="filter-updated-date-to" aria-label="更新日 終了">
+                        </div>
+                        <div class="filter-field filter-field-full">
+                          <label class="filter-label-block">更新曜日</label>
+                          <div class="filter-dow-list">
+                            <label class="filter-dow-option"><input type="checkbox" name="filter-dow" value="0"> 日</label>
+                            <label class="filter-dow-option"><input type="checkbox" name="filter-dow" value="1"> 月</label>
+                            <label class="filter-dow-option"><input type="checkbox" name="filter-dow" value="2"> 火</label>
+                            <label class="filter-dow-option"><input type="checkbox" name="filter-dow" value="3"> 水</label>
+                            <label class="filter-dow-option"><input type="checkbox" name="filter-dow" value="4"> 木</label>
+                            <label class="filter-dow-option"><input type="checkbox" name="filter-dow" value="5"> 金</label>
+                            <label class="filter-dow-option"><input type="checkbox" name="filter-dow" value="6"> 土</label>
+                          </div>
+                        </div>
+                        <div class="filter-field">
+                          <label>架電回数（最小）</label>
+                          <input type="number" id="filter-call-count-min" min="0" placeholder="回" aria-label="架電回数 最小">
+                        </div>
+                        <div class="filter-field">
+                          <label>架電回数（最大）</label>
+                          <input type="number" id="filter-call-count-max" min="0" placeholder="回" aria-label="架電回数 最大">
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="filter-block">
+                    <h4 class="filter-block-title collapsible collapsed" id="filter-block-history-toggle">履歴情報 <span class="chevron" aria-hidden="true"></span></h4>
+                    <div class="filter-block-body filter-block-closed" id="filter-block-history-body">
+                      <div class="filter-status-grid">
+                        <div class="filter-field filter-field-full">
+                          <label>過去担当OP</label>
+                          <select id="filter-last-history-op" aria-label="過去担当OP">
+                            <option value="">特定なし</option>
+                          </select>
+                        </div>
+                        <div class="filter-field">
+                          <label>最終架電月</label>
+                          <input type="text" id="filter-last-call-month" placeholder="例：2024/01" aria-label="最終架電月">
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="filter-sort-row">
+                  <span class="filter-sort-label">並び替え:</span>
+                  <select id="filter-sort-key" aria-label="ソート項目">
+                    <option value="">指定なし</option>
+                    <option value="createdAt">登録日</option>
+                    <option value="updatedAt">更新日時</option>
+                    <option value="recallDate">再コール日時</option>
+                    <option value="name">名前</option>
+                    <option value="phone">電話番号</option>
+                    <option value="listname">リスト名</option>
+                    <option value="industry">業種</option>
+                  </select>
+                  <label class="filter-sort-order"><input type="radio" name="filter-sort-order" value="asc" checked> 昇順</label>
+                  <label class="filter-sort-order"><input type="radio" name="filter-sort-order" value="desc"> 降順</label>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary">検索</button>
+                  <button type="button" class="btn btn-secondary" id="filter-reset">リセット</button>
+                </div>
+              </form>
+            </div>
+          </section>
+
+        </div>
+
+        <div id="page-list-results" class="page" role="region" aria-label="リスト一覧" hidden>
+          <section class="list-results-section">
+            <div class="list-results-header">
+              <button type="button" class="btn btn-secondary" id="back-to-search-btn">← 検索に戻る</button>
+              <h2 class="section-title">リスト一覧</h2>
+              <span class="result-count">検索結果: <span id="filtered-count-num">0</span>件</span>
+            </div>
+            <div class="table-wrap table-wrap-sticky" id="list-table-wrap">
+              <table class="list-table list-table-simple" id="list-table">
+                <thead>
+                  <tr>
+                    <th>名前</th>
+                    <th>電話番号</th>
+                    <th>リスト名</th>
+                    <th>業種</th>
+                    <th>作成日</th>
+                    <th>更新日</th>
+                    <th class="col-detail">詳細</th>
+                  </tr>
+                </thead>
+                <tbody id="list-tbody"></tbody>
+              </table>
+            </div>
+            <p id="empty-message" class="empty-message hidden">リストがありません。CSVをインポートするか、絞り込み条件を変えてください。</p>
+          </section>
+        </div>
+
+        <div id="page-list-detail" class="page caller-page" role="region" aria-label="リスト詳細" hidden>
+          <div class="detail-full-header">
+            <button type="button" class="btn btn-secondary" id="back-to-results-btn">← 一覧に戻る</button>
+            <div class="detail-full-actions">
+              <button type="button" class="btn btn-secondary btn-sm" id="detail-full-copy">クリップボードにコピー</button>
+              <button type="button" class="btn btn-danger btn-sm" id="detail-full-dnc">架電禁止に追加</button>
+              <button type="button" class="btn btn-danger btn-sm" id="detail-full-delete">削除</button>
+            </div>
+          </div>
+
+          <div class="caller-one-row">
+            <div class="caller-one-row-cell caller-phone-cell detail-full-phone-only">
+              <div class="caller-phone-display" aria-live="polite">
+                <span class="caller-phone-label">電話番号</span>
+                <span id="detail-full-phone-display" class="caller-phone-display-value">—</span>
+              </div>
+            </div>
+            <div class="caller-one-row-cell caller-result-cell">
+              <div class="caller-result-title">架電結果</div>
+              <div class="caller-result-body">
+                <div class="caller-result-row2">
+                  <div class="caller-result-inputs">
+                    <div class="caller-result-field caller-result-status-field">
+                      <label for="detail-full-status-select">ステータス</label>
+                      <select id="detail-full-status-select" class="caller-status-select" size="1" aria-label="架電結果ステータス"></select>
+                    </div>
+                    <div class="caller-result-recall-group">
+                      <label for="detail-full-recall-date">再コール日</label>
+                      <div class="caller-result-recall-inputs">
+                        <input type="date" id="detail-full-recall-date" class="caller-recall-date" aria-label="再コール日">
+                        <div class="caller-recall-time-group" aria-label="再コール時間">
+                          <label for="detail-full-recall-hour" class="caller-recall-time-label">時</label>
+                          <select id="detail-full-recall-hour" class="caller-recall-hour" aria-label="時">
+                            <option value="">—</option>
+                          </select>
+                          <span class="caller-recall-time-sep" aria-hidden="true">:</span>
+                          <label for="detail-full-recall-minute" class="caller-recall-time-label">分</label>
+                          <select id="detail-full-recall-minute" class="caller-recall-minute" aria-label="分">
+                            <option value="">—</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="caller-result-presets-row">
+                  <div class="caller-recall-presets" id="detail-full-recall-presets">
+                    <span class="caller-recall-presets-label">クイック</span>
+                    <button type="button" class="btn btn-secondary btn-sm detail-full-recall-preset-btn" data-recall-preset="9:00">9:00</button>
+                    <button type="button" class="btn btn-secondary btn-sm detail-full-recall-preset-btn" data-recall-preset="10:00">10:00</button>
+                    <button type="button" class="btn btn-secondary btn-sm detail-full-recall-preset-btn" data-recall-preset="12:00">12:00</button>
+                    <button type="button" class="btn btn-secondary btn-sm detail-full-recall-preset-btn" data-recall-preset="14:00">14:00</button>
+                    <button type="button" class="btn btn-secondary btn-sm detail-full-recall-preset-btn" data-recall-preset="15:00">15:00</button>
+                    <button type="button" class="btn btn-secondary btn-sm detail-full-recall-preset-btn" data-recall-preset="18:00">18:00</button>
+                    <button type="button" class="btn btn-secondary btn-sm detail-full-recall-preset-btn" data-recall-preset="30m">30分後</button>
+                    <button type="button" class="btn btn-secondary btn-sm detail-full-recall-preset-btn" data-recall-preset="1h">1時間後</button>
+                    <button type="button" class="btn btn-secondary btn-sm detail-full-recall-preset-btn" data-recall-preset="2h">2時間後</button>
+                    <button type="button" class="btn btn-secondary btn-sm detail-full-recall-preset-btn" data-recall-preset="clear">指定なし</button>
+                  </div>
+                </div>
+                <div class="caller-result-row3">
+                  <button type="button" class="btn btn-success caller-register-result-btn" id="detail-full-register-result-btn">架電結果を登録</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="caller-two-col">
+            <div class="caller-left-col">
+              <div class="detail-full-panels caller-main-panels">
+                <div class="caller-panel caller-company-panel">
+                  <div class="caller-panel-head">
+                    <h3 class="caller-panel-title">基本情報</h3>
+                    <div class="caller-panel-block-nav">
+                      <button type="button" class="caller-block-prev btn btn-secondary btn-sm" id="detail-full-basic-block-prev" aria-label="前のブロック">←</button>
+                      <button type="button" class="caller-block-next btn btn-secondary btn-sm" id="detail-full-basic-block-next" aria-label="次のブロック">→</button>
+                    </div>
+                  </div>
+                  <div class="caller-panel-body" id="detail-full-basic-panel-body">
+                    <form id="detail-full-basic-form" class="caller-form">
+                      <div class="caller-form-block" data-block="1" id="detail-full-basic-block-1"></div>
+                      <div class="caller-form-block hidden" data-block="2" id="detail-full-basic-block-2"></div>
+                    </form>
+                  </div>
+                </div>
+
+                <div class="caller-panel caller-research-panel">
+                  <div class="caller-panel-head">
+                    <h3 class="caller-panel-title">リサーチ情報</h3>
+                    <div class="caller-panel-block-nav">
+                      <button type="button" class="caller-block-prev btn btn-secondary btn-sm" id="detail-full-research-block-prev" aria-label="前のブロック">←</button>
+                      <button type="button" class="caller-block-next btn btn-secondary btn-sm" id="detail-full-research-block-next" aria-label="次のブロック">→</button>
+                    </div>
+                  </div>
+                  <div class="caller-panel-body" id="detail-full-research-panel-body">
+                    <form id="detail-full-research-form" class="caller-form">
+                      <div class="caller-form-block" data-block="1" id="detail-full-research-block-1"></div>
+                      <div class="caller-form-block hidden" data-block="2" id="detail-full-research-block-2"></div>
+                    </form>
+                  </div>
+                </div>
+
+                <div class="caller-panel caller-memo-panel caller-memo-panel-wide">
+                  <h3 class="caller-panel-title">メモ記入欄</h3>
+                  <textarea id="detail-full-memo" class="caller-memo-textarea" rows="6" placeholder="メモを入力"></textarea>
+                  <div class="caller-memo-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" id="detail-full-memo-add-date">+ 日付</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="detail-full-memo-add-operator">+ 担当者</button>
+                    <button type="button" class="btn btn-danger btn-sm" id="detail-full-memo-clear">クリア</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="detail-full-save-section">
+                <button type="button" class="btn btn-primary btn-lg" id="detail-full-save-btn">保存</button>
+              </div>
+            </div>
+
+            <div class="caller-right-col">
+              <div class="caller-history-section">
+                <h3 class="caller-panel-title">架電履歴（全件）</h3>
+                <div class="table-wrap table-wrap-scroll">
+                  <table class="caller-call-history-table" id="detail-full-call-history-table">
+                    <thead>
+                      <tr>
+                        <th>履歴回数</th>
+                        <th>更新日</th>
+                        <th>更新時間</th>
+                        <th>担当OP</th>
+                        <th>架電結果</th>
+                        <th>再コール日時</th>
+                        <th>コメント</th>
+                      </tr>
+                    </thead>
+                    <tbody id="detail-full-call-history-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="page-analysis-overview" class="page" role="region" aria-label="一覧分析" hidden>
+          <section class="analysis-section analysis-page analysis-page-scroll">
+            <h2 class="section-title">一覧分析</h2>
+            <div class="analysis-filter-row" id="analysis-overview-filter">
+              <div class="analysis-filter-group">
+                <label for="analysis-op">OP名</label>
+                <select id="analysis-op" class="analysis-filter-select"><option value="">指定無し</option></select>
+              </div>
+              <div class="analysis-filter-group">
+                <label for="analysis-listname">リスト名</label>
+                <select id="analysis-listname" class="analysis-filter-select"><option value="">指定無し</option></select>
+              </div>
+              <div class="analysis-filter-group">
+                <label for="analysis-industry">業種</label>
+                <select id="analysis-industry" class="analysis-filter-select"><option value="">指定無し</option></select>
+              </div>
+              <div class="analysis-filter-group">
+                <label for="analysis-date-from">選択期間</label>
+                <input type="date" id="analysis-date-from" class="analysis-filter-date"> ～ <input type="date" id="analysis-date-to" class="analysis-filter-date">
+              </div>
+              <div class="analysis-filter-group analysis-filter-axis">
+                <label><input type="radio" name="analysis-axis" value="day" checked> 日間軸</label>
+                <label><input type="radio" name="analysis-axis" value="hour"> 時間軸</label>
+              </div>
+              <button type="button" class="btn btn-primary" id="analysis-apply-btn">絞り込む</button>
+            </div>
+            <div id="analysis-overview-metrics" class="analysis-metrics-grid"></div>
+            <div class="analysis-chart-wrap">
+              <canvas id="analysis-overview-chart" class="analysis-chart-canvas" aria-label="架電分析グラフ"></canvas>
+            </div>
+            <div class="analysis-table-wrap">
+              <h3 class="analysis-subtitle">架電一覧サマリ</h3>
+              <div class="table-wrap">
+                <table class="analysis-table" id="analysis-overview-table">
+                  <thead id="analysis-overview-thead"></thead>
+                  <tbody id="analysis-overview-tbody"></tbody>
+                </table>
+              </div>
+              <p id="analysis-overview-empty" class="analysis-empty hidden">条件に一致するデータがありません。</p>
+            </div>
+          </section>
+        </div>
+
+        <div id="page-analysis-personal" class="page" role="region" aria-label="個人分析" hidden>
+          <section class="analysis-section analysis-page analysis-page-scroll">
+            <h2 class="section-title">個人分析（OP別スコア）</h2>
+            <div class="analysis-filter-row" id="analysis-personal-filter">
+              <div class="analysis-filter-group">
+                <label for="analysis-personal-listname">リスト名</label>
+                <select id="analysis-personal-listname" class="analysis-filter-select"><option value="">指定無し</option></select>
+              </div>
+              <div class="analysis-filter-group">
+                <label for="analysis-personal-industry">業種</label>
+                <select id="analysis-personal-industry" class="analysis-filter-select"><option value="">指定無し</option></select>
+              </div>
+              <div class="analysis-filter-group">
+                <label for="analysis-personal-date-from">選択期間</label>
+                <input type="date" id="analysis-personal-date-from" class="analysis-filter-date"> ～ <input type="date" id="analysis-personal-date-to" class="analysis-filter-date">
+              </div>
+              <button type="button" class="btn btn-primary" id="analysis-personal-apply-btn">絞り込む</button>
+            </div>
+            <div id="analysis-personal-metrics" class="analysis-metrics-grid"></div>
+            <div class="analysis-chart-wrap">
+              <canvas id="analysis-personal-chart" class="analysis-chart-canvas" aria-label="OP別分析グラフ"></canvas>
+            </div>
+            <div class="analysis-table-wrap">
+              <h3 class="analysis-subtitle">OP別ランキング</h3>
+              <div class="table-wrap">
+                <table class="analysis-table" id="analysis-personal-table">
+                  <thead id="analysis-personal-thead"></thead>
+                  <tbody id="analysis-personal-tbody"></tbody>
+                </table>
+              </div>
+              <p id="analysis-personal-empty" class="analysis-empty hidden">条件に一致するデータがありません。</p>
+            </div>
+          </section>
+        </div>
+
+        <div id="page-analysis-area" class="page" role="region" aria-label="エリア分析" hidden>
+          <section class="analysis-section analysis-page analysis-page-scroll">
+            <h2 class="section-title">エリア分析（業種別）</h2>
+            <div class="analysis-filter-row" id="analysis-area-filter">
+              <div class="analysis-filter-group">
+                <label for="analysis-area-op">OP名</label>
+                <select id="analysis-area-op" class="analysis-filter-select"><option value="">指定無し</option></select>
+              </div>
+              <div class="analysis-filter-group">
+                <label for="analysis-area-listname">リスト名</label>
+                <select id="analysis-area-listname" class="analysis-filter-select"><option value="">指定無し</option></select>
+              </div>
+              <div class="analysis-filter-group">
+                <label for="analysis-area-date-from">選択期間</label>
+                <input type="date" id="analysis-area-date-from" class="analysis-filter-date"> ～ <input type="date" id="analysis-area-date-to" class="analysis-filter-date">
+              </div>
+              <button type="button" class="btn btn-primary" id="analysis-area-apply-btn">絞り込む</button>
+            </div>
+            <div id="analysis-area-metrics" class="analysis-metrics-grid"></div>
+            <div class="analysis-chart-wrap">
+              <canvas id="analysis-area-chart" class="analysis-chart-canvas" aria-label="業種別分析グラフ"></canvas>
+            </div>
+            <div class="analysis-table-wrap">
+              <h3 class="analysis-subtitle">業種別サマリ</h3>
+              <div class="table-wrap">
+                <table class="analysis-table" id="analysis-area-table">
+                  <thead id="analysis-area-thead"></thead>
+                  <tbody id="analysis-area-tbody"></tbody>
+                </table>
+              </div>
+              <p id="analysis-area-empty" class="analysis-empty hidden">条件に一致するデータがありません。</p>
+            </div>
+          </section>
+        </div>
+
+        <div id="page-analysis" class="page" role="region" aria-label="リスト分析" hidden>
+          <section class="analysis-section analysis-page analysis-page-scroll">
+            <h2 class="section-title">リスト分析</h2>
+            <div class="analysis-filter-row" id="analysis-list-filter">
+              <div class="analysis-filter-group">
+                <label for="analysis-list-op">OP名</label>
+                <select id="analysis-list-op" class="analysis-filter-select"><option value="">指定無し</option></select>
+              </div>
+              <div class="analysis-filter-group">
+                <label for="analysis-list-listname">リスト名</label>
+                <select id="analysis-list-listname" class="analysis-filter-select"><option value="">指定無し</option></select>
+              </div>
+              <div class="analysis-filter-group">
+                <label for="analysis-list-industry">業種</label>
+                <select id="analysis-list-industry" class="analysis-filter-select"><option value="">指定無し</option></select>
+              </div>
+              <div class="analysis-filter-group">
+                <label for="analysis-list-date-from">選択期間</label>
+                <input type="date" id="analysis-list-date-from" class="analysis-filter-date"> ～ <input type="date" id="analysis-list-date-to" class="analysis-filter-date">
+              </div>
+              <div class="analysis-filter-group analysis-filter-axis">
+                <label><input type="radio" name="analysis-list-axis" value="day" checked> 日間軸</label>
+                <label><input type="radio" name="analysis-list-axis" value="hour"> 時間軸</label>
+              </div>
+              <button type="button" class="btn btn-primary" id="analysis-list-apply-btn">絞り込む</button>
+            </div>
+            <div id="analysis-body" class="analysis-body">
+              <div id="analysis-metrics" class="analysis-metrics-grid hidden"></div>
+              <div class="analysis-chart-wrap">
+                <canvas id="analysis-chart" class="analysis-chart-canvas" aria-label="リスト分析グラフ"></canvas>
+              </div>
+            </div>
+            <div class="analysis-table-wrap">
+              <h3 class="analysis-subtitle">リスト別サマリ</h3>
+              <div class="table-wrap">
+                <table class="analysis-table" id="analysis-list-table">
+                  <thead id="analysis-list-thead"></thead>
+                  <tbody id="analysis-list-tbody"></tbody>
+                </table>
+              </div>
+              <p id="analysis-empty" class="analysis-empty">絞り込み結果を表示すると、各種指標とグラフが表示されます。</p>
+            </div>
+          </section>
+        </div>
+
+        <div id="page-csv-import" class="page" role="region" aria-label="CSVインポート" hidden>
+          <section class="csv-import-page">
+            <h2 class="section-title">CSVインポート</h2>
+
+            <div class="import-notice">
+              <p class="import-notice-title">▲ 注意事項</p>
+              <ul class="import-notice-list">
+                <li>インポートファイルはCSV形式のみ対応しています。</li>
+                <li>テンプレートCSVをダウンロードして項目を確認・編集したうえでインポートしてください。</li>
+                <li>既存のリストに追記されます。上書きではありません。</li>
+                <li>ファイル拡張子は.csvのみ使用可能です。</li>
+              </ul>
+            </div>
+
+            <div class="import-steps" role="tablist" aria-label="インポート手順">
+              <div class="import-step import-step-current" id="import-step-1" data-step="1">
+                <span class="import-step-num">1</span>
+                <span class="import-step-label">CSVアップロード</span>
+              </div>
+              <div class="import-step-connector"></div>
+              <div class="import-step" id="import-step-2" data-step="2">
+                <span class="import-step-num">2</span>
+                <span class="import-step-label">確認画面</span>
+              </div>
+              <div class="import-step-connector"></div>
+              <div class="import-step" id="import-step-3" data-step="3">
+                <span class="import-step-num">3</span>
+                <span class="import-step-label">インポート結果</span>
+              </div>
+            </div>
+
+            <div id="import-step1-content" class="import-step-content">
+              <div class="import-upload-row" id="csv-import-area">
+                <input type="file" id="csv-input" accept=".csv,text/csv" hidden>
+                <input type="text" id="csv-file-display" class="import-file-display" readonly placeholder="CSVファイルを選択" aria-label="選択したファイル">
+                <button type="button" class="btn btn-secondary" id="csv-trigger">ファイルを選択</button>
+                <button type="button" class="btn btn-primary" id="csv-upload-btn">アップロード</button>
+                <button type="button" class="btn btn-secondary" id="template-download">テンプレート</button>
+              </div>
+            </div>
+
+            <div id="import-step2-content" class="import-step-content hidden">
+              <div class="import-confirm-box">
+                <p class="import-confirm-count">インポート対象: <strong id="import-confirm-num">0</strong> 件</p>
+                <p class="export-hint">この内容でリストに追加します。</p>
+                <div class="import-confirm-actions">
+                  <button type="button" class="btn btn-secondary" id="import-confirm-back">戻る</button>
+                  <button type="button" class="btn btn-primary btn-lg" id="import-execute-btn">インポート実行</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="import-step3-content" class="import-step-content hidden">
+              <div class="import-complete-box">
+                <h3 class="import-complete-title">インポート結果</h3>
+                <p class="import-complete-message" id="import-complete-message">0 件をインポートしました。</p>
+                <button type="button" class="btn btn-secondary" id="import-complete-back">インポート画面に戻る</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div id="page-csv-export" class="page" role="region" aria-label="CSVエクスポート" hidden>
+          <section class="csv-export-page">
+            <h2 class="section-title">CSVエクスポート</h2>
+
+            <div class="export-notice">
+              <p class="export-notice-title">▲ 注意事項</p>
+              <ul class="export-notice-list">
+                <li>大量件数をエクスポートする場合は時間がかかることがあります。</li>
+                <li>エクスポート途中に別のページへ移動すると処理が中断されます。</li>
+                <li>エクスポートはCSVファイルで出力されます。</li>
+                <li>エクスポートする並び順はリスト検索のソートで変更できます。</li>
+              </ul>
+            </div>
+
+            <div class="export-steps" role="tablist" aria-label="エクスポート手順">
+              <div class="export-step export-step-current" id="export-step-1" data-step="1">
+                <span class="export-step-num">1</span>
+                <span class="export-step-label">CSVエクスポート</span>
+              </div>
+              <div class="export-step-connector"></div>
+              <div class="export-step" id="export-step-2" data-step="2">
+                <span class="export-step-num">2</span>
+                <span class="export-step-label">確認画面</span>
+              </div>
+              <div class="export-step-connector"></div>
+              <div class="export-step" id="export-step-3" data-step="3">
+                <span class="export-step-num">3</span>
+                <span class="export-step-label">CSVエクスポート完了</span>
+              </div>
+            </div>
+
+            <div id="export-step1-content" class="export-step-content">
+              <div class="export-two-col">
+                <div class="export-left-col">
+                  <div class="export-filter-header">
+                    <h3 class="export-filter-title">検索条件</h3>
+                    <button type="button" class="btn btn-secondary btn-sm" id="export-filter-reset">検索条件リセット</button>
+                  </div>
+                  <div class="export-filter-form">
+                    <div class="export-filter-field">
+                      <label><input type="checkbox" id="export-use-listname"> リスト名</label>
+                      <select id="export-filter-listname" aria-label="リスト名"><option value="">指定無し</option></select>
+                    </div>
+                    <div class="export-filter-field">
+                      <label><input type="checkbox" id="export-use-industry"> 業種</label>
+                      <select id="export-filter-industry" aria-label="業種"><option value="">指定無し</option></select>
+                    </div>
+                    <div class="export-filter-field">
+                      <label><input type="checkbox" id="export-use-phone"> ～を含む電話番号</label>
+                      <input type="text" id="export-filter-phone" placeholder="指定無し" aria-label="電話番号">
+                    </div>
+                    <div class="export-filter-field">
+                      <label><input type="checkbox" id="export-use-operator"> 担当OP</label>
+                      <select id="export-filter-operator" aria-label="担当OP"><option value="">指定無し</option></select>
+                    </div>
+                  </div>
+                </div>
+                <div class="export-right-col">
+                  <p class="export-total-count">全体件数: <strong id="export-total-num">0</strong> 件</p>
+                  <div class="export-breakdown">
+                    <h4 class="export-breakdown-title">リスト名別保有リスト</h4>
+                    <ul id="export-breakdown-listname" class="export-breakdown-list"></ul>
+                  </div>
+                  <div class="export-breakdown">
+                    <h4 class="export-breakdown-title">業種別保有リスト</h4>
+                    <ul id="export-breakdown-industry" class="export-breakdown-list"></ul>
+                  </div>
+                  <div class="export-step1-actions">
+                    <button type="button" class="btn btn-primary" id="export-apply-filter">選択したリストを呼び出し</button>
+                    <button type="button" class="btn btn-success" id="export-to-confirm">確認画面へ</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="export-step2-content" class="export-step-content hidden">
+              <div class="export-confirm-box">
+                <p class="export-confirm-count">エクスポート対象: <strong id="export-confirm-num">0</strong> 件</p>
+                <p class="export-hint">この内容でCSVファイルを出力します。</p>
+                <div class="export-confirm-actions">
+                  <button type="button" class="btn btn-secondary" id="export-confirm-back">戻る</button>
+                  <button type="button" class="btn btn-primary btn-lg" id="export-execute-btn">エクスポート実行</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="export-step3-content" class="export-step-content hidden">
+              <div class="export-complete-box">
+                <h3 class="export-complete-title">CSVエクスポート完了</h3>
+                <p class="export-complete-message" id="export-complete-message">0 件をエクスポートしました。</p>
+                <button type="button" class="btn btn-secondary" id="export-complete-back">エクスポート画面に戻る</button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div id="page-delete-lists" class="page" role="region" aria-label="リスト削除" hidden>
+          <section class="csv-page delete-lists-page">
+            <h2 class="section-title">リスト削除</h2>
+            <p class="export-hint">※ 削除したリストと架電履歴は元に戻せません。十分ご注意ください。</p>
+
+            <div class="delete-stats-row">
+              <p class="delete-stat"><strong>現在の保有リスト数:</strong> <span id="delete-total-count">0</span> 件</p>
+              <p class="delete-stat"><strong>削除対象:</strong> <span id="delete-target-count">0</span> 件</p>
+            </div>
+
+            <div class="delete-search-section">
+              <h3 class="delete-search-title">検索から削除（複数条件で絞り込み）</h3>
+              <p class="export-hint">リスト項目のヒントで条件を入力し「検索」で対象を表示します。検索結果のみ削除する場合は下で「検索結果のみ削除」を選んでから削除を実行してください。</p>
+              <div class="delete-search-row">
+                <div class="delete-search-group">
+                  <label for="delete-search-listname">リスト名</label>
+                  <input type="text" id="delete-search-listname" class="delete-search-input" placeholder="部分一致">
+                </div>
+                <div class="delete-search-group">
+                  <label for="delete-search-industry">業種</label>
+                  <input type="text" id="delete-search-industry" class="delete-search-input" placeholder="部分一致">
+                </div>
+                <div class="delete-search-group">
+                  <label for="delete-search-phone">電話番号</label>
+                  <input type="text" id="delete-search-phone" class="delete-search-input" placeholder="部分一致">
+                </div>
+                <div class="delete-search-group">
+                  <label for="delete-search-name">名前</label>
+                  <input type="text" id="delete-search-name" class="delete-search-input" placeholder="部分一致">
+                </div>
+                <div class="delete-search-group">
+                  <label for="delete-search-operator">担当OP</label>
+                  <input type="text" id="delete-search-operator" class="delete-search-input" placeholder="部分一致">
+                </div>
+                <div class="delete-search-group">
+                  <label for="delete-search-callresult">架電結果</label>
+                  <input type="text" id="delete-search-callresult" class="delete-search-input" placeholder="部分一致">
+                </div>
+                <button type="button" class="btn btn-primary" id="delete-search-btn">検索</button>
+              </div>
+              <p class="export-hint">検索結果: <span id="delete-search-result-count">0</span> 件</p>
+            </div>
+
+            <div class="export-options">
+              <div class="export-option">
+                <label><input type="radio" name="delete-scope" value="all"> 全リストを削除</label>
+              </div>
+              <div class="export-option">
+                <label><input type="radio" name="delete-scope" value="filtered"> 絞り込み結果のみ削除</label>
+                <p class="export-hint">（リスト一覧の絞り込み結果: <span id="delete-count-num">0</span> 件）</p>
+              </div>
+              <div class="export-option">
+                <label><input type="radio" name="delete-scope" value="search"> 検索結果のみ削除</label>
+                <p class="export-hint">（上記検索で表示された件数）</p>
+              </div>
+            </div>
+            <div class="export-actions">
+              <button type="button" class="btn btn-danger" id="delete-btn">削除を実行</button>
+            </div>
+            <div id="delete-result" class="export-result hidden"></div>
+          </section>
+        </div>
+
+        <div id="page-do-not-call" class="page" role="region" aria-label="架電禁止リスト" hidden>
+          <section class="csv-page">
+            <h2 class="section-title">架電禁止リスト</h2>
+            <p class="export-hint">架電してはいけない電話番号を管理します。ここに登録された番号は「架電を追加」できません。</p>
+            <div class="dnc-form-row">
+              <input type="text" id="dnc-phone-input" class="dnc-phone" placeholder="電話番号" aria-label="架電禁止電話番号">
+              <input type="text" id="dnc-memo-input" class="dnc-memo" placeholder="メモ（任意）" aria-label="メモ">
+              <button type="button" class="btn btn-primary btn-sm" id="dnc-add-btn">追加</button>
+            </div>
+            <p class="dnc-empty" id="dnc-empty">まだ架電禁止番号が登録されていません。</p>
+            <div class="table-wrap">
+              <table class="dnc-table">
+                <thead>
+                  <tr>
+                    <th>電話番号</th>
+                    <th>メモ</th>
+                    <th>登録日</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="dnc-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <div id="page-sys-info" class="page" role="region" aria-label="情報追加" hidden>
+          <section class="operator-assign-section sys-info-section">
+            <h2 class="section-title">情報追加項目</h2>
+            <ul class="sys-info-item-list" role="tablist" aria-label="情報追加項目">
+              <li><button type="button" class="sys-info-item-btn active" data-sys-info-block="operator" role="tab" aria-selected="true">①オペレーター</button></li>
+              <li><button type="button" class="sys-info-item-btn" data-sys-info-block="list" role="tab" aria-selected="false">②リスト</button></li>
+              <li><button type="button" class="sys-info-item-btn" data-sys-info-block="industry" role="tab" aria-selected="false">③業界</button></li>
+            </ul>
+
+            <div id="sys-info-block-operator" class="sys-info-block active">
+              <h3 class="sys-info-block-title">オペレーター情報</h3>
+              <div class="sys-info-tabs" role="tablist">
+                <button type="button" class="sys-info-tab active" data-sys-tab="new" role="tab" aria-selected="true">新規OP</button>
+                <button type="button" class="sys-info-tab" data-sys-tab="edit" role="tab" aria-selected="false">更新</button>
+                <button type="button" class="sys-info-tab" data-sys-tab="delete" role="tab" aria-selected="false">削除</button>
+              </div>
+              <div id="sys-info-pane-new" class="sys-info-pane active">
+                <p class="operator-assign-hint">新しい担当OPを追加します。</p>
+                <div class="operator-assign-form">
+                  <div class="operator-assign-form-row">
+                    <div class="operator-assign-form-field">
+                      <label for="sys-info-operator-name-input">名前</label>
+                      <input type="text" id="sys-info-operator-name-input" class="operator-name-input" placeholder="オペレーター名を入力" aria-label="オペレーター名">
+                    </div>
+                    <button type="button" class="btn btn-primary" id="sys-info-operator-add-btn">追加</button>
+                  </div>
+                </div>
+                <div class="table-wrap sys-info-op-table-wrap">
+                  <table class="operator-assign-table" id="sys-info-operator-table">
+                    <thead>
+                      <tr>
+                        <th>担当OPの名前</th>
+                        <th>ID</th>
+                        <th>削除</th>
+                      </tr>
+                    </thead>
+                    <tbody id="sys-info-operator-tbody"></tbody>
+                  </table>
+                </div>
+                <p id="sys-info-operator-empty" class="operator-assign-empty hidden">担当OPが登録されていません。</p>
+                <span class="operator-assign-list-count" id="sys-info-operator-count">0 名</span>
+              </div>
+              <div id="sys-info-pane-edit" class="sys-info-pane">
+                <p class="operator-assign-hint">担当OPを選択し、名前を変更して更新します。</p>
+                <div class="operator-assign-form">
+                  <div class="operator-assign-form-row">
+                    <div class="operator-assign-form-field">
+                      <label for="sys-info-edit-select">担当OPを選択</label>
+                      <select id="sys-info-edit-select" class="operator-name-input" aria-label="更新するOPを選択">
+                        <option value="">選択してください</option>
+                      </select>
+                    </div>
+                    <div class="operator-assign-form-field">
+                      <label for="sys-info-edit-name">名前</label>
+                      <input type="text" id="sys-info-edit-name" class="operator-name-input" placeholder="新しい名前" aria-label="新しい名前">
+                    </div>
+                    <button type="button" class="btn btn-primary" id="sys-info-operator-update-btn">更新</button>
+                  </div>
+                </div>
+              </div>
+              <div id="sys-info-pane-delete" class="sys-info-pane">
+                <p class="operator-assign-hint">削除する担当OPを選んで削除します。</p>
+                <div class="table-wrap">
+                  <table class="operator-assign-table" id="sys-info-delete-table">
+                    <thead>
+                      <tr>
+                        <th>担当OPの名前</th>
+                        <th>ID</th>
+                        <th>削除</th>
+                      </tr>
+                    </thead>
+                    <tbody id="sys-info-delete-tbody"></tbody>
+                  </table>
+                </div>
+                <p id="sys-info-delete-empty" class="operator-assign-empty hidden">担当OPが登録されていません。</p>
+              </div>
+            </div>
+
+            <div id="sys-info-block-list" class="sys-info-block" hidden>
+              <h3 class="sys-info-block-title">リスト</h3>
+              <p class="sys-info-block-desc">リスト検索→リスト一覧の3列目（リスト名）をグループ化して表示しています。</p>
+              <div class="sys-info-list-notice" role="note">
+                <strong>注意事項</strong>：ドラッグ&amp;ドロップで並び順を変更できます
+              </div>
+              <div class="sys-info-list-add">
+                <label for="sys-info-list-name-input" class="sys-info-list-add-label">新規追加</label>
+                <input type="text" id="sys-info-list-name-input" class="operator-name-input sys-info-list-name-input" placeholder="リスト名を入力" aria-label="リスト名">
+                <button type="button" class="btn btn-primary btn-sm" id="sys-info-list-add-btn">追加</button>
+              </div>
+              <div class="table-wrap sys-info-list-table-wrap">
+                <table class="operator-assign-table" id="sys-info-list-table">
+                  <thead>
+                    <tr>
+                      <th>並び順</th>
+                      <th>リスト名</th>
+                      <th>件数</th>
+                      <th>削除</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sys-info-list-tbody"></tbody>
+                </table>
+              </div>
+              <p id="sys-info-list-empty" class="operator-assign-empty hidden">リストがありません。CSVをインポートするか、上記から追加してください。</p>
+            </div>
+
+            <div id="sys-info-block-industry" class="sys-info-block" hidden>
+              <h3 class="sys-info-block-title">業界</h3>
+              <p class="sys-info-block-desc">リスト検索→リスト一覧の業種列をグループ化して表示しています。</p>
+              <div class="sys-info-list-notice" role="note">
+                <strong>注意事項</strong>：ドラッグ&amp;ドロップで並び順を変更できます
+              </div>
+              <div class="sys-info-list-add">
+                <label for="sys-info-industry-name-input" class="sys-info-list-add-label">新規追加</label>
+                <input type="text" id="sys-info-industry-name-input" class="operator-name-input sys-info-list-name-input" placeholder="業種名を入力" aria-label="業種名">
+                <button type="button" class="btn btn-primary btn-sm" id="sys-info-industry-add-btn">追加</button>
+              </div>
+              <div class="table-wrap sys-info-list-table-wrap">
+                <table class="operator-assign-table" id="sys-info-industry-table">
+                  <thead>
+                    <tr>
+                      <th>並び順</th>
+                      <th>業種</th>
+                      <th>件数</th>
+                      <th>削除</th>
+                    </tr>
+                  </thead>
+                  <tbody id="sys-info-industry-tbody"></tbody>
+                </table>
+              </div>
+              <p id="sys-info-industry-empty" class="operator-assign-empty hidden">業種がありません。CSVをインポートするか、上記から追加してください。</p>
+            </div>
+          </section>
+        </div>
+
+        <div id="page-sys-groups" class="page" role="region" aria-label="グループ設定" hidden>
+          <section class="section card">
+            <h2 class="section-title">グループ設定</h2>
+            <p class="section-desc">チーム（グループ）を作成し、担当OPを手動で割り当てます。1人のOPを複数のグループに追加できます。</p>
+            <div class="section-actions">
+              <button type="button" class="btn btn-primary" id="btn-add-group">グループを追加</button>
+            </div>
+            <div id="group-list-container" class="list-container"></div>
+          </section>
+        </div>
+
+        <div id="page-sys-item-customize" class="page" role="region" aria-label="項目カスタマイズ" hidden>
+          <section class="analysis-section analysis-page item-customize-page">
+            <h2 class="section-title">項目カスタマイズ</h2>
+            <ul class="item-customize-tab-list" role="tablist" aria-label="項目カスタマイズ">
+              <li><button type="button" class="item-customize-tab-btn active" data-item-customize-block="basic" role="tab" aria-selected="true">①事前情報</button></li>
+              <li><button type="button" class="item-customize-tab-btn" data-item-customize-block="research" role="tab" aria-selected="false">②リサーチ情報</button></li>
+              <li><button type="button" class="item-customize-tab-btn" data-item-customize-block="status" role="tab" aria-selected="false">③ステータス</button></li>
+              <li><button type="button" class="item-customize-tab-btn" data-item-customize-block="memo" role="tab" aria-selected="false">④メモテンプレート</button></li>
+            </ul>
+
+            <div id="item-customize-block-basic" class="item-customize-block active">
+              <p class="item-customize-desc">発信画面の「基本情報」に表示する項目を定義します。各項目は2ページに分けて表示され、発信画面では ← → で切り替えられます。</p>
+              <div class="item-customize-section">
+                <h3 class="item-customize-subtitle">事前情報（基本情報で表示する項目）</h3>
+                <form id="form-item-customize-basic" class="item-customize-form">
+                  <div id="item-customize-basic-list" class="item-customize-list"></div>
+                  <div class="item-customize-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" id="item-customize-basic-add">+ 項目を追加</button>
+                    <button type="submit" class="btn btn-primary btn-sm">保存</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <div id="item-customize-block-research" class="item-customize-block" hidden>
+              <p class="item-customize-desc">発信画面の「リサーチ情報」に表示する項目を定義します。各項目は2ページに分けて表示され、発信画面では ← → で切り替えられます。</p>
+              <div class="item-customize-notice" role="alert">
+                <strong>注意事項</strong>
+                <ul>
+                  <li>並び替え・削除するには、まず「選択中のリサーチ項目」で対象の項目を選んでから、↑/↓で表示順を入れ替え、「項目を削除」でその項目を削除できます。</li>
+                  <li>内容を削除する場合、すでにその内容が選択されているリストはその項目がリセットされます。</li>
+                  <li>上記によりリセットされたデータは復旧する事ができませんので、ご注意下さい。</li>
+                  <li>ドラッグ&amp;ドロップで並び順を変更できます。</li>
+                </ul>
+              </div>
+              <div class="item-customize-section">
+                <div class="item-customize-research-select-row">
+                  <label for="item-customize-research-item-select">選択中のリサーチ項目</label>
+                  <select id="item-customize-research-item-select" class="item-customize-research-select" aria-label="編集するリサーチ項目を選択"></select>
+                  <button type="button" class="btn btn-secondary btn-sm" id="item-customize-research-item-move-up" title="上へ" aria-label="選択項目を上へ">↑</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="item-customize-research-item-move-down" title="下へ" aria-label="選択項目を下へ">↓</button>
+                  <button type="button" class="btn btn-danger btn-sm" id="item-customize-research-item-delete">項目を削除</button>
+                </div>
+                <div class="item-customize-research-add-row">
+                  <label for="item-customize-research-add-preset">追加する項目</label>
+                  <select id="item-customize-research-add-preset" class="item-customize-research-select" aria-label="追加する項目を選択"></select>
+                  <button type="button" class="btn btn-secondary btn-sm" id="item-customize-research-add-item">+ 項目を追加</button>
+                </div>
+                <div class="item-customize-research-title-row">
+                  <label for="item-customize-research-title-input">新しいタイトル</label>
+                  <input type="text" id="item-customize-research-title-input" class="item-customize-research-title-input" placeholder="項目名" aria-label="項目のタイトル">
+                  <button type="button" class="btn btn-primary btn-sm" id="item-customize-research-title-btn">タイトルを変更</button>
+                </div>
+                <div class="item-customize-research-options-actions">
+                  <button type="button" class="btn btn-danger btn-sm" id="item-customize-research-option-delete" disabled>削除</button>
+                  <button type="button" class="btn btn-primary btn-sm" id="item-customize-research-option-update">更新</button>
+                  <button type="button" class="btn btn-primary btn-sm" id="item-customize-research-option-add">+ 追加</button>
+                </div>
+                <div class="table-wrap item-customize-research-table-wrap">
+                  <table class="item-customize-research-options-table" id="item-customize-research-options-table">
+                    <thead>
+                      <tr>
+                        <th class="col-check"><input type="checkbox" id="item-customize-research-options-check-all" aria-label="全て選択"></th>
+                        <th class="col-id">ID</th>
+                        <th class="col-content">内容</th>
+                        <th class="col-order">並び順</th>
+                      </tr>
+                    </thead>
+                    <tbody id="item-customize-research-options-tbody"></tbody>
+                  </table>
+                </div>
+                <p id="item-customize-research-options-empty" class="item-customize-research-empty hidden">選択肢がありません。「+ 追加」で追加してください。</p>
+                <p id="item-customize-research-non-select-msg" class="item-customize-research-empty hidden">この項目は選択肢型ではありません。</p>
+              </div>
+            </div>
+
+            <div id="item-customize-block-status" class="item-customize-block" hidden>
+              <p class="item-customize-desc">発信画面の「架電結果」ステータスと、リスト抽出の「架電ステータス」絞り込みで使う選択肢を定義します。ここで登録した内容が両方のベースになります。</p>
+              <div class="item-customize-notice" role="alert">
+                <strong>注意事項</strong>
+                <ul>
+                  <li>内容を削除する場合、すでにその内容が選択されているリストはその項目がリセットされます。</li>
+                  <li>上記によりリセットされたデータは復旧する事ができませんので、ご注意下さい。</li>
+                  <li>並び順の数値で表示順を変更できます。</li>
+                </ul>
+              </div>
+              <div class="item-customize-section">
+                <div class="item-customize-status-actions">
+                  <button type="button" class="btn btn-danger btn-sm" id="call-status-delete-btn" disabled>削除</button>
+                  <button type="button" class="btn btn-primary btn-sm" id="call-status-update-btn">更新</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="call-status-add-btn">+ 追加</button>
+                </div>
+                <div class="table-wrap item-customize-status-table-wrap">
+                  <table class="item-customize-status-table" id="item-customize-status-table">
+                    <thead>
+                      <tr>
+                        <th class="col-check"><input type="checkbox" id="call-status-check-all" aria-label="全て選択"></th>
+                        <th class="col-id">ID</th>
+                        <th class="col-content">内容</th>
+                        <th class="col-order">並び順</th>
+                      </tr>
+                    </thead>
+                    <tbody id="item-customize-status-tbody"></tbody>
+                  </table>
+                </div>
+                <p id="item-customize-status-empty" class="item-customize-research-empty hidden">ステータスがありません。「+ 追加」で追加してください。</p>
+              </div>
+            </div>
+
+            <div id="item-customize-block-memo" class="item-customize-block" hidden>
+              <p class="item-customize-desc">発信画面の「メモ記入欄」に挿入できるテンプレートを管理します。タグで分類し、発信時に選んでメモへ自動で文章を挿入できます。</p>
+              <div class="item-customize-section">
+                <div class="item-customize-memo-actions-row">
+                  <button type="button" class="btn btn-secondary btn-sm" id="memo-template-add-btn">+ テンプレートを追加</button>
+                </div>
+                <div class="table-wrap item-customize-memo-table-wrap">
+                  <table class="item-customize-memo-table" id="item-customize-memo-table">
+                    <thead>
+                      <tr>
+                        <th class="col-title">タイトル</th>
+                        <th class="col-tag">タグ</th>
+                        <th class="col-content-preview">内容</th>
+                        <th class="col-op">操作</th>
+                      </tr>
+                    </thead>
+                    <tbody id="item-customize-memo-tbody"></tbody>
+                  </table>
+                </div>
+                <p id="item-customize-memo-empty" class="item-customize-research-empty hidden">テンプレートがありません。「+ テンプレートを追加」から作成してください。</p>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div id="page-sys-system-customize" class="page" role="region" aria-label="システムカスタマイズ" hidden>
+          <section class="analysis-section analysis-page">
+            <h2 class="section-title">システムカスタマイズ</h2>
+            <p class="analysis-empty">この機能は今後拡張予定です。</p>
+          </section>
+        </div>
+
+        <div id="page-sys-required" class="page" role="region" aria-label="入力必須項目" hidden>
+          <section class="analysis-section analysis-page">
+            <h2 class="section-title">入力必須項目</h2>
+            <p class="analysis-empty">この機能は今後拡張予定です。</p>
+          </section>
+        </div>
+
+        <div id="page-sys-callerid" class="page" role="region" aria-label="非通知ON/OFF設定" hidden>
+          <section class="analysis-section analysis-page">
+            <h2 class="section-title">非通知ON/OFF設定</h2>
+            <p class="analysis-empty">この機能は今後拡張予定です。</p>
+          </section>
+        </div>
+
+        <div id="page-sys-subadmin" class="page" role="region" aria-label="サブ管理設定" hidden>
+          <section class="analysis-section analysis-page">
+            <h2 class="section-title">サブ管理設定</h2>
+            <p class="analysis-empty">この機能は今後拡張予定です。</p>
+          </section>
+        </div>
+
+        <div id="page-sys-print-layout" class="page" role="region" aria-label="印刷レイアウト" hidden>
+          <section class="analysis-section analysis-page">
+            <h2 class="section-title">印刷レイアウト</h2>
+            <p class="analysis-empty">この機能は今後拡張予定です。</p>
+          </section>
+        </div>
+
+        <div id="page-caller-select" class="page caller-select-page" role="region" aria-label="リスト選定" hidden>
+          <section class="caller-select-section">
+            <h2 class="section-title">今日の架電リスト選定</h2>
+            <p class="caller-select-hint">担当OP（またはグループ）を選択してからリストを抽出し、架電画面へ進みます。人のかけ間違いを防ぐため、必ずご自身の担当範囲で絞り込んでください。</p>
+            <div class="caller-select-mode-block">
+              <h3 class="caller-select-filter-title">選択モード</h3>
+              <div class="caller-select-mode-radios">
+                <label class="caller-select-mode-option">
+                  <input type="radio" name="caller-select-mode" id="caller-select-mode-individual" value="individual" checked>
+                  <span>個人（担当OPで絞り込み）</span>
+                </label>
+                <label class="caller-select-mode-option">
+                  <input type="radio" name="caller-select-mode" id="caller-select-mode-group" value="group">
+                  <span>グループ（グループに所属するOPのリスト）</span>
+                </label>
+              </div>
+            </div>
+            <div class="caller-select-filters">
+              <div class="caller-select-filter-group caller-select-op-block" id="caller-select-op-block">
+                <h3 class="caller-select-filter-title">担当OP <span class="caller-select-required">必須</span></h3>
+                <div class="caller-select-operator-search-wrapper">
+                  <input type="text" id="caller-select-operator-search" class="caller-select-operator-search-input" placeholder="オペレーター名で検索..." aria-label="オペレーター検索">
+                  <div id="caller-select-operator-results" class="caller-select-operator-results hidden"></div>
+                  <input type="hidden" id="caller-select-operator-value" value="">
+                  <div id="caller-select-operator-selected" class="caller-select-operator-selected hidden">
+                    <span id="caller-select-operator-selected-name"></span>
+                    <button type="button" class="caller-select-operator-clear" id="caller-select-operator-clear" aria-label="選択を解除">×</button>
+                  </div>
+                </div>
+              </div>
+              <div class="caller-select-filter-group caller-select-group-block hidden" id="caller-select-group-block">
+                <h3 class="caller-select-filter-title">グループ <span class="caller-select-required">必須</span></h3>
+                <select id="caller-select-group" class="caller-select-group-select" aria-label="グループを選択">
+                  <option value="">選択してください</option>
+                </select>
+              </div>
+              <div class="caller-select-actions-right">
+                <button type="button" class="btn btn-primary btn-lg caller-select-apply-btn" id="caller-select-apply-btn">リストを抽出</button>
+                <button type="button" class="btn btn-success btn-lg caller-select-start-btn" id="caller-select-start-btn" disabled>架電開始</button>
+                <button type="button" class="btn btn-secondary" id="caller-select-reset-btn">リセット</button>
+              </div>
+            </div>
+            <div class="caller-select-result">
+              <div class="caller-select-result-header">
+                <h3 class="caller-select-result-title">抽出結果</h3>
+                <span class="caller-select-result-count" id="caller-select-result-count">0 件</span>
+              </div>
+              <div class="table-wrap">
+                <table class="caller-select-table" id="caller-select-table">
+                  <thead>
+                    <tr>
+                      <th>名前</th>
+                      <th>電話番号</th>
+                      <th>リスト名</th>
+                      <th>業種</th>
+                      <th>担当OP</th>
+                    </tr>
+                  </thead>
+                  <tbody id="caller-select-tbody"></tbody>
+                </table>
+              </div>
+              <p id="caller-select-empty" class="caller-select-empty hidden">条件に一致するリストがありません。</p>
+            </div>
+          </section>
+        </div>
+
+        <div id="page-caller" class="page caller-page" role="region" aria-label="発信" hidden>
+          <div class="caller-one-row">
+            <div class="caller-one-row-cell caller-phone-cell">
+              <div class="caller-phone-display" aria-live="polite">
+                <span class="caller-phone-label">電話番号</span>
+                <span id="caller-phone-display-value" class="caller-phone-display-value">—</span>
+              </div>
+              <div class="caller-phone-input-row">
+                <input type="text" id="caller-phone-input" class="caller-phone-input" placeholder="電話番号を入力" aria-label="電話番号">
+                <div class="caller-action-buttons">
+                  <button type="button" class="btn btn-success caller-call-btn" id="caller-start-btn">📞 発信</button>
+                  <button type="button" class="btn btn-danger caller-end-btn" id="caller-end-btn">終話</button>
+                  <button type="button" class="btn btn-secondary caller-hold-btn hidden" id="caller-hold-btn">保留</button>
+                  <button type="button" class="btn btn-secondary caller-transfer-btn hidden" id="caller-transfer-btn">転送</button>
+                  <button type="button" class="btn btn-secondary caller-auto-call-btn" id="caller-auto-call-btn">オートコール</button>
+                </div>
+              </div>
+            </div>
+            <div class="caller-one-row-cell caller-result-cell">
+              <div class="caller-result-title">架電結果</div>
+              <div class="caller-result-body">
+                <div class="caller-result-row2">
+                  <div class="caller-result-inputs">
+                    <div class="caller-result-field caller-result-status-field">
+                      <label for="caller-status-select">ステータス</label>
+                      <select id="caller-status-select" class="caller-status-select" size="1" aria-label="架電結果ステータス"></select>
+                    </div>
+                    <div class="caller-result-recall-group">
+                      <label for="caller-recall-date">再コール日</label>
+                      <div class="caller-result-recall-inputs">
+                        <input type="date" id="caller-recall-date" class="caller-recall-date" aria-label="再コール日">
+                        <div class="caller-recall-time-group" aria-label="再コール時間">
+                          <label for="caller-recall-hour" class="caller-recall-time-label">時</label>
+                          <select id="caller-recall-hour" class="caller-recall-hour" aria-label="時">
+                            <option value="">—</option>
+                          </select>
+                          <span class="caller-recall-time-sep" aria-hidden="true">:</span>
+                          <label for="caller-recall-minute" class="caller-recall-time-label">分</label>
+                          <select id="caller-recall-minute" class="caller-recall-minute" aria-label="分">
+                            <option value="">—</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="caller-recall-summary-wrap" id="caller-recall-summary-wrap">
+                    <span class="caller-recall-summary-text" id="caller-recall-summary-text">再コールがあります。</span>
+                    <span class="caller-recall-summary-count" id="caller-recall-summary-count"></span>
+                    <button type="button" class="btn btn-primary btn-sm caller-recall-show-all-btn" id="caller-recall-show-all-btn" aria-label="再コール一覧を表示">表示する</button>
+                  </div>
+                </div>
+                <div class="caller-result-presets-row">
+                  <div class="caller-recall-presets">
+                    <span class="caller-recall-presets-label">クイック</span>
+                    <button type="button" class="btn btn-secondary btn-sm caller-recall-preset-btn" data-recall-preset="9:00">9:00</button>
+                    <button type="button" class="btn btn-secondary btn-sm caller-recall-preset-btn" data-recall-preset="10:00">10:00</button>
+                    <button type="button" class="btn btn-secondary btn-sm caller-recall-preset-btn" data-recall-preset="12:00">12:00</button>
+                    <button type="button" class="btn btn-secondary btn-sm caller-recall-preset-btn" data-recall-preset="14:00">14:00</button>
+                    <button type="button" class="btn btn-secondary btn-sm caller-recall-preset-btn" data-recall-preset="15:00">15:00</button>
+                    <button type="button" class="btn btn-secondary btn-sm caller-recall-preset-btn" data-recall-preset="18:00">18:00</button>
+                    <button type="button" class="btn btn-secondary btn-sm caller-recall-preset-btn" data-recall-preset="30m">30分後</button>
+                    <button type="button" class="btn btn-secondary btn-sm caller-recall-preset-btn" data-recall-preset="1h">1時間後</button>
+                    <button type="button" class="btn btn-secondary btn-sm caller-recall-preset-btn" data-recall-preset="2h">2時間後</button>
+                    <button type="button" class="btn btn-secondary btn-sm caller-recall-preset-btn" data-recall-preset="clear">指定なし</button>
+                  </div>
+                </div>
+                <div class="caller-result-row3">
+                  <button type="button" class="btn btn-success caller-register-result-btn" id="caller-register-result-btn">架電結果を登録</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="caller-meta-bar">
+            <div class="caller-meta-info">
+              <span id="caller-meta-phone">電話番号: <span id="caller-meta-phone-value">—</span></span>
+              <span id="caller-meta-updated">更新日: <span id="caller-meta-updated-value">—</span></span>
+              <span id="caller-meta-listname">リスト名: <span id="caller-meta-listname-value">—</span></span>
+              <span id="caller-meta-industry">業種: <span id="caller-meta-industry-value">—</span></span>
+              <span id="caller-meta-operator">OP割り当て: <span id="caller-meta-operator-value">—</span></span>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="caller-reset-op-btn">担当OP再設定</button>
+          </div>
+
+          <div class="caller-list-filter-section" id="caller-list-filter-section">
+            <h3 class="caller-filter-toggle" id="caller-filter-toggle">
+              リスト抽出 <span class="chevron" aria-hidden="true"></span>
+            </h3>
+            <div class="caller-filter-form-wrap caller-filter-wrap-closed" id="caller-filter-form-wrap">
+              <div class="caller-extract-block">
+                <h4 class="caller-extract-block-title collapsible" id="caller-extract-info-toggle">リスト情報 <span class="chevron" aria-hidden="true"></span></h4>
+                <div class="caller-extract-block-body" id="caller-extract-info-wrap">
+                  <div class="caller-extract-grid">
+                    <div class="caller-extract-field">
+                      <label><input type="checkbox" id="caller-extract-use-phone"> 電話番号</label>
+                      <input type="text" id="caller-extract-phone" placeholder="入力で絞り込み" aria-label="電話番号">
+                    </div>
+                    <div class="caller-extract-field caller-extract-field-listname">
+                      <label><input type="checkbox" id="caller-extract-use-listname"> リスト名</label>
+                      <div class="caller-extract-multiselect-wrap" id="caller-extract-listname-wrap">
+                        <input type="text" class="caller-extract-multiselect-trigger" id="caller-extract-listname-trigger" readonly placeholder="指定なし" aria-label="リスト名" aria-haspopup="listbox" aria-expanded="false">
+                        <div class="caller-extract-multiselect-panel hidden" id="caller-extract-listname-panel" role="listbox">
+                          <input type="text" class="caller-extract-multiselect-search" id="caller-extract-listname-search" placeholder="検索する" aria-label="リスト名を検索">
+                          <div class="caller-extract-multiselect-actions">
+                            <button type="button" class="btn btn-primary btn-sm" id="caller-extract-listname-select-all">全選択</button>
+                            <button type="button" class="btn btn-secondary btn-sm" id="caller-extract-listname-deselect-all">全解除</button>
+                          </div>
+                          <div class="caller-extract-multiselect-list" id="caller-extract-listname-list"></div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="caller-extract-field">
+                      <label><input type="checkbox" id="caller-extract-use-industry"> 業種</label>
+                      <select id="caller-extract-industry" aria-label="業種">
+                        <option value="">指定なし</option>
+                      </select>
+                    </div>
+                    <div class="caller-extract-field">
+                      <label><input type="checkbox" id="caller-extract-use-name"> 名前</label>
+                      <input type="text" id="caller-extract-name" placeholder="入力で絞り込み" aria-label="名前">
+                    </div>
+                    <div class="caller-extract-field">
+                      <label><input type="checkbox" id="caller-extract-use-holiday"> 定休日</label>
+                      <input type="text" id="caller-extract-holiday" placeholder="入力で絞り込み" aria-label="定休日">
+                    </div>
+                    <div class="caller-extract-field">
+                      <label><input type="checkbox" id="caller-extract-use-url"> URL</label>
+                      <input type="text" id="caller-extract-url" placeholder="入力で絞り込み" aria-label="URL">
+                    </div>
+                    <div class="caller-extract-field">
+                      <label><input type="checkbox" id="caller-extract-use-address"> 住所</label>
+                      <input type="text" id="caller-extract-address" placeholder="入力で絞り込み" aria-label="住所">
+                    </div>
+                    <div class="caller-extract-field">
+                      <label><input type="checkbox" id="caller-extract-use-hours"> 営業時間</label>
+                      <input type="text" id="caller-extract-hours" placeholder="入力で絞り込み" aria-label="営業時間">
+                    </div>
+                    <div class="caller-extract-field">
+                      <label><input type="checkbox" id="caller-extract-use-cutprice"> カット価格/医院数</label>
+                      <input type="text" id="caller-extract-cutprice" placeholder="入力で絞り込み" aria-label="カット価格/医院数">
+                    </div>
+                    <div class="caller-extract-field">
+                      <label><input type="checkbox" id="caller-extract-use-staff"> スタッフ数</label>
+                      <input type="text" id="caller-extract-staff" placeholder="入力で絞り込み" aria-label="スタッフ数">
+                    </div>
+                    <div class="caller-extract-field">
+                      <label><input type="checkbox" id="caller-extract-use-media"> 掲載媒体</label>
+                      <input type="text" id="caller-extract-media" placeholder="入力で絞り込み" aria-label="掲載媒体">
+                    </div>
+                    <div class="caller-extract-field">
+                      <label><input type="checkbox" id="caller-extract-use-number"> 顧客No.</label>
+                      <input type="text" id="caller-extract-number" placeholder="入力で絞り込み" aria-label="顧客No.">
+                    </div>
+                    <div class="caller-extract-field">
+                      <label><input type="checkbox" id="caller-extract-use-operator"> OP割り当て</label>
+                      <div class="caller-select-operator-search-wrapper">
+                        <input type="text" id="caller-operator-search" class="caller-select-operator-search-input" placeholder="オペレーター名で検索..." aria-label="OP割り当て">
+                        <div id="caller-operator-results" class="caller-select-operator-results hidden"></div>
+                        <input type="hidden" id="caller-operator-value" value="">
+                        <div id="caller-operator-selected" class="caller-select-operator-selected hidden">
+                          <span id="caller-operator-selected-name"></span>
+                          <button type="button" class="caller-select-operator-clear" id="caller-operator-clear" aria-label="選択を解除">×</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="caller-extract-block">
+                <h4 class="caller-extract-block-title collapsible collapsed" id="caller-extract-status-toggle">架電ステータス <span class="chevron" aria-hidden="true"></span></h4>
+                <div class="caller-extract-block-body caller-extract-status-wrap-closed" id="caller-extract-status-wrap">
+                  <div class="caller-extract-status-grid">
+                    <div class="caller-extract-field caller-extract-field-full">
+                      <label class="caller-extract-label-block">架電ステータス（複数選択可）</label>
+                      <div id="caller-extract-call-result-list" class="caller-extract-call-result-list" role="group" aria-label="架電ステータスで絞り込み"></div>
+                    </div>
+                    <div class="caller-extract-field">
+                      <label>再コール（日付検索）</label>
+                      <input type="date" id="caller-extract-recall-date" aria-label="再コール日">
+                    </div>
+                    <div class="caller-extract-field">
+                      <label>再コール時間（時間検索）</label>
+                      <input type="time" id="caller-extract-recall-time" aria-label="再コール時間">
+                    </div>
+                    <div class="caller-extract-field">
+                      <label>期間内コール（開始日）</label>
+                      <input type="date" id="caller-extract-recall-date-from" aria-label="期間開始日">
+                    </div>
+                    <div class="caller-extract-field">
+                      <label>期間内コール（終了日）</label>
+                      <input type="date" id="caller-extract-recall-date-to" aria-label="期間終了日">
+                    </div>
+                    <div class="caller-extract-field caller-extract-field-check">
+                      <label><input type="checkbox" id="caller-extract-has-memo"> コメント（ありのものを表示）</label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="caller-extract-block">
+                <h4 class="caller-extract-block-title collapsible collapsed" id="caller-extract-update-toggle">更新ステータス <span class="chevron" aria-hidden="true"></span></h4>
+                <div class="caller-extract-block-body caller-extract-update-wrap-closed" id="caller-extract-update-wrap">
+                  <div class="caller-extract-status-grid">
+                    <div class="caller-extract-field">
+                      <label>更新日（開始）</label>
+                      <input type="date" id="caller-extract-updated-date-from" aria-label="更新日 開始">
+                    </div>
+                    <div class="caller-extract-field">
+                      <label>更新日（終了）</label>
+                      <input type="date" id="caller-extract-updated-date-to" aria-label="更新日 終了">
+                    </div>
+                    <div class="caller-extract-field caller-extract-field-full">
+                      <label class="caller-extract-label-block">更新曜日</label>
+                      <div class="caller-extract-dow-list">
+                        <label class="caller-extract-dow-option"><input type="checkbox" name="caller-extract-dow" value="0"> 日</label>
+                        <label class="caller-extract-dow-option"><input type="checkbox" name="caller-extract-dow" value="1"> 月</label>
+                        <label class="caller-extract-dow-option"><input type="checkbox" name="caller-extract-dow" value="2"> 火</label>
+                        <label class="caller-extract-dow-option"><input type="checkbox" name="caller-extract-dow" value="3"> 水</label>
+                        <label class="caller-extract-dow-option"><input type="checkbox" name="caller-extract-dow" value="4"> 木</label>
+                        <label class="caller-extract-dow-option"><input type="checkbox" name="caller-extract-dow" value="5"> 金</label>
+                        <label class="caller-extract-dow-option"><input type="checkbox" name="caller-extract-dow" value="6"> 土</label>
+                      </div>
+                    </div>
+                    <div class="caller-extract-field">
+                      <label>架電回数（最小）</label>
+                      <input type="number" id="caller-extract-call-count-min" min="0" placeholder="回" aria-label="架電回数 最小">
+                    </div>
+                    <div class="caller-extract-field">
+                      <label>架電回数（最大）</label>
+                      <input type="number" id="caller-extract-call-count-max" min="0" placeholder="回" aria-label="架電回数 最大">
+                    </div>
+                    <div class="caller-extract-field caller-extract-field-full">
+                      <label>過去担当OP</label>
+                      <select id="caller-extract-last-history-op" aria-label="過去担当OP">
+                        <option value="">特定なし</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="caller-select-actions">
+                <button type="button" class="btn btn-primary" id="caller-filter-apply-btn">更新</button>
+                <button type="button" class="btn btn-secondary" id="caller-filter-reset-btn">リセット</button>
+                <button type="button" class="btn btn-success" id="caller-extract-start-btn" disabled>このリストで架電開始</button>
+              </div>
+              <div class="caller-select-result">
+                <div class="caller-select-result-header">
+                  <h3 class="caller-select-result-title">抽出結果</h3>
+                  <span class="caller-select-result-count" id="caller-filter-result-count">0 件</span>
+                </div>
+                <div class="table-wrap">
+                  <table class="caller-select-table" id="caller-filter-table">
+                    <thead>
+                      <tr>
+                        <th>名前</th>
+                        <th>電話番号</th>
+                        <th>リスト名</th>
+                        <th>業種</th>
+                        <th>担当OP</th>
+                      </tr>
+                    </thead>
+                    <tbody id="caller-filter-tbody"></tbody>
+                  </table>
+                </div>
+                <p id="caller-filter-empty" class="caller-select-empty hidden">条件に一致するリストがありません。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="caller-content-layout">
+            <div class="caller-main-content">
+              <div class="caller-main-panels">
+                <div class="caller-panel caller-company-panel">
+                  <div class="caller-panel-head">
+                    <h3 class="caller-panel-title">基本情報</h3>
+                    <div class="caller-panel-block-nav">
+                      <button type="button" class="caller-block-prev btn btn-secondary btn-sm" id="caller-company-block-prev" aria-label="前のブロック">←</button>
+                      <button type="button" class="caller-block-next btn btn-secondary btn-sm" id="caller-company-block-next" aria-label="次のブロック">→</button>
+                    </div>
+                  </div>
+                  <div class="caller-panel-body" id="caller-company-panel-body">
+                    <form id="caller-company-form" class="caller-form">
+                      <div class="caller-form-block" data-block="1" id="caller-company-block-1"></div>
+                      <div class="caller-form-block hidden" data-block="2" id="caller-company-block-2"></div>
+                    </form>
+                  </div>
+                </div>
+
+                <div class="caller-panel caller-research-panel">
+                  <div class="caller-panel-head">
+                    <h3 class="caller-panel-title">リサーチ情報</h3>
+                    <div class="caller-panel-block-nav">
+                      <button type="button" class="caller-block-prev btn btn-secondary btn-sm" id="caller-research-block-prev" aria-label="前のブロック">←</button>
+                      <button type="button" class="caller-block-next btn btn-secondary btn-sm" id="caller-research-block-next" aria-label="次のブロック">→</button>
+                    </div>
+                  </div>
+                  <div class="caller-panel-body" id="caller-research-panel-body">
+                    <form id="caller-research-form" class="caller-form">
+                      <div class="caller-form-block" data-block="1" id="caller-research-block-1"></div>
+                      <div class="caller-form-block hidden" data-block="2" id="caller-research-block-2"></div>
+                    </form>
+                  </div>
+                </div>
+
+                <div class="caller-panel caller-memo-panel caller-memo-panel-wide">
+                  <h3 class="caller-panel-title">メモ記入欄</h3>
+                  <textarea id="caller-memo" class="caller-memo-textarea" rows="4" placeholder="メモを入力"></textarea>
+                  <div class="caller-memo-actions">
+                    <label for="caller-memo-template-select" class="caller-memo-template-label">テンプレートを挿入</label>
+                    <select id="caller-memo-template-select" class="caller-memo-template-select" aria-label="テンプレートを選んでメモに挿入">
+                      <option value="">— 選択 —</option>
+                    </select>
+                    <button type="button" class="btn btn-secondary btn-sm" id="caller-memo-insert-template">挿入</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="caller-memo-add-date">+ 日付</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="caller-memo-add-operator">+ 担当者</button>
+                    <button type="button" class="btn btn-danger btn-sm" id="caller-memo-clear">クリア</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="caller-recall-panel" id="caller-recall-panel">
+                <h3 class="caller-panel-title">再コール</h3>
+                <div id="caller-recall-list" class="caller-recall-list"></div>
+                <p id="caller-recall-empty" class="caller-recall-empty hidden">本日までの再コールはありません。</p>
+              </div>
+
+              <div class="caller-history-section">
+                <h3 class="caller-panel-title">架電履歴（全件）</h3>
+                <div class="table-wrap table-wrap-scroll">
+                  <table class="caller-call-history-table" id="caller-call-history-table">
+                    <thead>
+                      <tr>
+                        <th>履歴回数</th>
+                        <th>更新日</th>
+                        <th>更新時間</th>
+                        <th>担当OP</th>
+                        <th>架電結果</th>
+                        <th>再コール日時</th>
+                        <th>コメント</th>
+                      </tr>
+                    </thead>
+                    <tbody id="caller-call-history-tbody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="page-recall-list" class="page recall-list-page" role="region" aria-label="再コール一覧" hidden>
+          <section class="recall-list-section">
+            <h2 class="section-title recall-list-title" id="recall-list-title">本日までの再コールが<span id="recall-list-total-count">0</span>件あります</h2>
+            <div class="recall-list-header">
+              <h3 class="recall-list-subtitle">オペレーター再コール</h3>
+              <button type="button" class="btn btn-secondary btn-sm" id="recall-list-back-to-caller">← 発信に戻る</button>
+            </div>
+            <div class="table-wrap">
+              <table class="recall-list-table" id="recall-list-table">
+                <thead>
+                  <tr>
+                    <th>再コール日</th>
+                    <th>電話番号</th>
+                    <th>地域</th>
+                    <th>名前</th>
+                    <th>更新日時</th>
+                    <th>架電結果</th>
+                    <th>コメント</th>
+                    <th>表示</th>
+                  </tr>
+                </thead>
+                <tbody id="recall-list-tbody"></tbody>
+              </table>
+            </div>
+            <p id="recall-list-empty" class="recall-list-empty hidden">本日までの再コールはありません。</p>
+          </section>
+        </div>
+      </main>
+
+      <footer class="footer">
+        <p>リストナビゲーター — データはブラウザ内に保存されます</p>
+      </footer>
+    </div>
+  </div>
+
+  <div id="modal-op" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modal-op-title">OPを追加</h3>
+        <button type="button" class="modal-close" aria-label="閉じる">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <label for="op-name">名前</label>
+          <input type="text" id="op-name" placeholder="例：山田太郎" maxlength="50">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary modal-cancel">キャンセル</button>
+        <button type="button" class="btn btn-primary" id="modal-op-save">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-group" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content modal-content-wide">
+      <div class="modal-header">
+        <h3 id="modal-group-title">グループを追加</h3>
+        <button type="button" class="modal-close" aria-label="閉じる">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <label for="group-name">グループ名（チーム名）</label>
+          <input type="text" id="group-name" placeholder="例：チームA" maxlength="50">
+        </div>
+        <div class="form-row">
+          <label>担当OP（既存のOP一覧から選択・複数可）</label>
+          <div id="group-op-checkboxes" class="checkbox-list"></div>
+          <p class="form-hint" id="group-op-empty-hint">OPがまだいません。システム管理の「情報追加」で担当OPを追加してください。</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary modal-cancel">キャンセル</button>
+        <button type="button" class="btn btn-primary" id="modal-group-save">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-memo-template" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content modal-content-wide">
+      <div class="modal-header">
+        <h3 id="modal-memo-template-title">テンプレートを編集</h3>
+        <button type="button" class="modal-close" aria-label="閉じる">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-row">
+          <label for="memo-template-title-input">タイトル</label>
+          <input type="text" id="memo-template-title-input" placeholder="例：詰め備考" maxlength="100" aria-label="テンプレートのタイトル">
+        </div>
+        <div class="form-row">
+          <label for="memo-template-tag-input">タグ</label>
+          <input type="text" id="memo-template-tag-input" placeholder="例：新人用、詰め備考（カンマ区切り可）" maxlength="100" aria-label="タグ">
+        </div>
+        <div class="form-row">
+          <label for="memo-template-content-input">内容</label>
+          <textarea id="memo-template-content-input" rows="12" placeholder="発信メモ欄に挿入する文章を入力" aria-label="テンプレートの内容"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary modal-cancel">キャンセル</button>
+        <button type="button" class="btn btn-primary" id="modal-memo-template-save">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-delete-admin-password" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>管理者パスワードを入力</h3>
+        <button type="button" class="modal-close" aria-label="閉じる">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="export-hint">リスト削除を実行するには管理者パスワードが必要です。</p>
+        <div class="form-row">
+          <label for="delete-admin-password-input">管理者パスワード</label>
+          <input type="password" id="delete-admin-password-input" placeholder="パスワード" autocomplete="current-password" aria-label="管理者パスワード">
+        </div>
+        <p id="delete-password-error" class="delete-password-error hidden"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary modal-cancel">キャンセル</button>
+        <button type="button" class="btn btn-danger" id="delete-confirm-with-password">削除を実行</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="detail-modal" class="modal" aria-hidden="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content modal-detail">
+      <div class="detail-header" id="detail-header">
+        <div class="detail-meta">
+          <span id="detail-updated"></span>
+          <span id="detail-listname"></span>
+          <span id="detail-industry"></span>
+        </div>
+        <div class="detail-header-actions">
+          <span id="dnc-label" class="dnc-label hidden">架電禁止</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="detail-copy">クリップボードにコピー</button>
+          <button type="button" class="btn btn-danger btn-sm" id="add-dnc-btn">架電禁止に追加</button>
+        </div>
+      </div>
+      <div class="detail-tabs">
+        <button type="button" class="tab active" data-tab="basic">基本情報</button>
+        <button type="button" class="tab" data-tab="research">リサーチ情報</button>
+        <button type="button" class="tab" data-tab="call-status">架電ステータス</button>
+        <button type="button" class="tab" data-tab="memo">メモ</button>
+      </div>
+      <div id="modal-body" class="modal-body">
+        <div id="tab-basic" class="tab-pane active">
+          <form id="basic-form" class="detail-form"></form>
+        </div>
+        <div id="tab-research" class="tab-pane">
+          <form id="research-form" class="detail-form"></form>
+        </div>
+        <div id="tab-call-status" class="tab-pane">
+          <form id="call-status-form" class="detail-form"></form>
+        </div>
+        <div id="tab-memo" class="tab-pane">
+          <textarea id="detail-memo" rows="6" class="detail-memo"></textarea>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="modal-close">閉じる</button>
+        <button type="button" class="btn btn-danger" id="detail-delete">削除</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="import-result" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
